@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Đại Chiến Quái Vật Toán Học</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- React & ReactDOM -->
+    <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+    <!-- Babel -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            background-color: #111827; /* bg-gray-900 */
+            color: white;
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+        }
+        
+        /* Animations */
+        .monster-bounce { animation: bounce 2s infinite; }
+        .monster-hit { animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both; filter: drop-shadow(0 0 20px rgba(239, 68, 68, 0.8)); }
+        .monster-heal { animation: pulse-green 1s ease-in-out; filter: drop-shadow(0 0 30px rgba(34, 197, 94, 0.9)); }
+        
+        @keyframes shake { 
+            10%, 90% { transform: translate3d(-2px, 0, 0) scale(0.9); } 
+            20%, 80% { transform: translate3d(4px, 0, 0) scale(0.9); } 
+            30%, 50%, 70% { transform: translate3d(-8px, 0, 0) scale(0.9); } 
+            40%, 60% { transform: translate3d(8px, 0, 0) scale(0.9); } 
+        }
+        @keyframes pulse-green { 
+            0% { transform: scale(1); } 
+            50% { transform: scale(1.15); } 
+            100% { transform: scale(1); } 
+        }
+        @keyframes fade-in {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in { animation: fade-in 0.4s ease-out forwards; }
+    </style>
+</head>
+<body>
+    <div id="root" class="min-h-screen flex flex-col justify-center p-4 md:p-8"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        const App = () => {
+            // --- DATA 20 CÂU HỎI THỬ THÁCH ---
+            const quizQuestions = [
+                { id: 1, question: "Hành động nào sau đây là một 'Phép thử nghiệm'?", options: ["A. Tính tổng hai số 5 và 7", "B. Gieo một con xúc xắc 6 mặt", "C. Đo chiều dài của một cái thước kẻ", "D. Xem lịch để biết hôm nay là thứ mấy"], correct: 1, explanation: "Gieo xúc xắc là phép thử vì ta không thể biết trước chắc chắn mặt nào sẽ xuất hiện." },
+                { id: 2, question: "Phép thử gieo một con xúc xắc có bao nhiêu kết quả có thể xảy ra?", options: ["A. 2 kết quả", "B. 4 kết quả", "C. 6 kết quả", "D. Vô số kết quả"], correct: 2, explanation: "Xúc xắc có 6 mặt (từ 1 đến 6 chấm) nên có 6 kết quả có thể xảy ra." },
+                { id: 3, question: "Phép thử tung một đồng xu có bao nhiêu kết quả có thể xảy ra?", options: ["A. 1 kết quả", "B. 2 kết quả", "C. 3 kết quả", "D. Không có kết quả nào"], correct: 1, explanation: "Đồng xu có 2 mặt: Sấp (S) và Ngửa (N)." },
+                { id: 4, question: "Công thức tính Xác suất thực nghiệm của một sự kiện là gì?", options: ["A. Lấy tổng số lần thử nghiệm chia cho 100", "B. Lấy số lần sự kiện đó xảy ra nhân với 100", "C. Số lần sự kiện xảy ra chia cho Tổng số lần thử", "D. Lấy số lần sự kiện KHÔNG xảy ra chia cho Tổng số lần thử"], correct: 2, explanation: "Đó là tỉ số giữa Số lần xảy ra và Tổng số lần thử." },
+                { id: 5, question: "Bạn Bình tung đồng xu 20 lần và được 12 lần mặt Sấp. Xác suất thực nghiệm của sự kiện 'Xuất hiện mặt Sấp' là:", options: ["A. 12/20 (tức 60%)", "B. 8/20 (tức 40%)", "C. 12%", "D. 20%"], correct: 0, explanation: "12 (số lần Sấp) / 20 (tổng số lần tung) = 0.6 = 60%." },
+                { id: 6, question: "Mai tung đồng xu 50 lần, thấy mặt Sấp xuất hiện 22 lần. Vậy Xác suất thực nghiệm của sự kiện 'Xuất hiện mặt Ngửa' là:", options: ["A. 22/50 (44%)", "B. 28/50 (56%)", "C. 50%", "D. 22%"], correct: 1, explanation: "Số lần Ngửa là: 50 - 22 = 28 lần. Xác suất = 28 / 50 = 56%." },
+                { id: 7, question: "Hộp kín có bi đỏ và xanh. Rút 1 viên rồi trả lại. Rút 30 lần, thấy 12 lần bi Đỏ. Xác suất thực nghiệm rút được bi Xanh là?", options: ["A. 12/30 (40%)", "B. 18/30 (60%)", "C. 30/12", "D. 18%"], correct: 1, explanation: "Số lần bi Xanh = 30 - 12 = 18. Xác suất = 18/30 = 60%." },
+                { id: 8, question: "Nếu xác suất thực nghiệm của mặt Ngửa là 40% sau khi tung xu 100 lần. Số lần mặt Ngửa đã xuất hiện là:", options: ["A. 60 lần", "B. 40 lần", "C. 100 lần", "D. 4 lần"], correct: 1, explanation: "40% của 100 lần chính là 40 lần." },
+                { id: 9, question: "Xác suất thực nghiệm của một sự kiện bằng 0% có nghĩa là gì trong phép thử đó?", options: ["A. Sự kiện đó không thể xảy ra ở tương lai", "B. Sự kiện đó chưa từng xuất hiện trong các lần thử", "C. Lần thử tiếp theo chắc chắn sẽ xuất hiện", "D. Bạn đã làm sai phép thử"], correct: 1, explanation: "0% chỉ phản ánh việc sự kiện đó chưa xảy ra trong quá khứ thực hiện." },
+                { id: 10, question: "Theo quy luật số lớn, nếu em gieo xúc xắc rất nhiều lần (ví dụ 6000 lần), xác suất thực nghiệm của mặt 6 chấm sẽ tiến gần tới:", options: ["A. 50%", "B. 100%", "C. Khoảng 16.6% (1/6)", "D. 0%"], correct: 2, explanation: "Vì xúc xắc có 6 mặt cơ hội bằng nhau, khi gieo nhiều lần tỉ lệ chia đều khoảng 1/6." },
+                { id: 11, question: "Nếu gieo đồng xu rất nhiều lần (hàng vạn lần), Xác suất thực nghiệm của mặt Sấp sẽ tiến gần tới:", options: ["A. 10%", "B. 50%", "C. 90%", "D. 100%"], correct: 1, explanation: "Đồng xu có 2 mặt, xác suất lí thuyết là 50%. XSTN sẽ tiệm cận 50%." },
+                { id: 12, question: "Quay vòng quay có 3 màu (Đỏ, Xanh, Vàng). Quay 40 lần, vào màu Đỏ 10 lần, Xanh 15 lần. Số lần quay vào màu Vàng là:", options: ["A. 10 lần", "B. 15 lần", "C. 20 lần", "D. 25 lần"], correct: 1, explanation: "Tổng là 40. Vàng = 40 - 10 - 15 = 15 lần." },
+                { id: 13, question: "Dựa vào dữ liệu câu 12, Xác suất thực nghiệm của sự kiện 'Quay vào màu Vàng' là:", options: ["A. 15/40 (37.5%)", "B. 10/40 (25%)", "C. 25/40 (62.5%)", "D. 15%"], correct: 0, explanation: "Quay được 15 lần Vàng trên tổng 40 lần quay: 15/40 = 37.5%." },
+                { id: 14, question: "Rút 50 lần từ hộp có thẻ số 1, 2, 3, 4. Rút thẻ 1 là 10 lần, thẻ 2 là 15 lần, thẻ 3 là 5 lần. Xác suất TN rút thẻ số 4 là?", options: ["A. 10/50", "B. 15/50", "C. 20/50 (40%)", "D. 30/50"], correct: 2, explanation: "Số lần rút thẻ 4 = 50 - (10 + 15 + 5) = 20 lần. Xác suất: 20/50 = 40%." },
+                { id: 15, question: "Khẳng định nào đúng? Trong 1 phép thử, tổng số lần xuất hiện của TẤT CẢ các kết quả...", options: ["A. Luôn bằng 100", "B. Bằng đúng tổng số lần thực hiện phép thử", "C. Bằng 1/2 số lần thực hiện", "D. Không thể tính được"], correct: 1, explanation: "Tổng các kết quả cộng lại chắc chắn bằng tổng số lần ta làm phép thử." },
+                { id: 16, question: "Tổng các Xác suất thực nghiệm của tất cả các kết quả có thể xảy ra trong 1 phép thử luôn bằng bao nhiêu?", options: ["A. 10%", "B. 50%", "C. 100%", "D. Phụ thuộc vào số lần thử"], correct: 2, explanation: "Vì tổng số lần xảy ra bằng tổng số lần thử, nên tổng xác suất của mọi trường hợp luôn là 100%." },
+                { id: 17, question: "Nam gieo xúc xắc 10 lần, mặt 6 chấm ra 3 lần. Nam nói: 'Xác suất để gieo được mặt 6 chấm CHẮC CHẮN là 30% cho mọi lần gieo'.", options: ["A. Đúng", "B. Sai"], correct: 1, explanation: "Sai. 30% chỉ là xác suất thực nghiệm của ĐÚNG 10 lần gieo đó, không thể khẳng định chắc chắn cho tương lai." },
+                { id: 18, question: "Hộp có bút xanh và đen. Làm 100 lần rút (có hoàn lại), được 80 lần bút xanh. Khả năng nào lớn nhất?", options: ["A. Bút đen nhiều hơn", "B. Bút xanh nhiều hơn", "C. Bút xanh đen bằng nhau", "D. Không có bút đen"], correct: 1, explanation: "XSTN của bút xanh lên tới 80%, khả năng rất cao là số bút xanh trong hộp chiếm đa số." },
+                { id: 19, question: "Tung 1 đồng xu 2 lần, được 2 lần Sấp (XSTN = 100%). Nếu tung lần thứ 3, mặt nào sẽ xuất hiện?", options: ["A. Chắc chắn Sấp", "B. Chắc chắn Ngửa", "C. Không thể đoán trước chắc chắn", "D. Sẽ đứng nghiêng"], correct: 2, explanation: "Mỗi lần tung đều là một sự kiện độc lập ngẫu nhiên, không thể chắc chắn kết quả." },
+                { id: 20, question: "Khi tính Xác suất thực nghiệm, điều kiện bắt buộc là gì?", options: ["A. Phải biết trước kết quả", "B. Phải thực hiện phép thử thực tế và ghi chép số liệu", "C. Chỉ cần suy luận toán học", "D. Phải dùng máy tính"], correct: 1, explanation: "Tên gọi 'thực nghiệm' có nghĩa là phải trực tiếp 'thực hành' và ghi lại số liệu." }
+            ];
+
+            // --- STATE ---
+            const [gameState, setGameState] = useState('idle'); // idle, playing, showing_result, finished
+            const [currentQIndex, setCurrentQIndex] = useState(0);
+            const [score, setScore] = useState(0);
+            const [timeLeft, setTimeLeft] = useState(600); // 10 minutes
+            const [monsterHP, setMonsterHP] = useState(100);
+            const [questionStartTime, setQuestionStartTime] = useState(0);
+            const [selectedOption, setSelectedOption] = useState(null);
+            const [monsterAnim, setMonsterAnim] = useState(''); // '', 'hit', 'heal'
+            const [feedbackMsg, setFeedbackMsg] = useState('');
+
+            // --- TIMER LOGIC ---
+            useEffect(() => {
+                let timer;
+                if (gameState === 'playing' && timeLeft > 0) {
+                    timer = setInterval(() => {
+                        setTimeLeft(prev => prev - 1);
+                    }, 1000);
+                } else if (timeLeft <= 0 && gameState === 'playing') {
+                    setGameState('finished');
+                }
+                return () => clearInterval(timer);
+            }, [gameState, timeLeft]);
+
+            // --- ACTIONS ---
+            const startQuiz = () => {
+                setGameState('playing');
+                setCurrentQIndex(0);
+                setScore(0);
+                setTimeLeft(600);
+                setMonsterHP(100);
+                setQuestionStartTime(Date.now());
+                setSelectedOption(null);
+                setMonsterAnim('');
+            };
+
+            const handleAnswerSelect = (oIndex) => {
+                if (gameState !== 'playing') return;
+                
+                setSelectedOption(oIndex);
+                const q = quizQuestions[currentQIndex];
+                const isCorrect = oIndex === q.correct;
+                const timeSpent = Math.floor((Date.now() - questionStartTime) / 1000); // seconds
+
+                if (isCorrect) {
+                    // Càng nhanh càng nhiều điểm. Max 20, mỗi giây lố 5s trừ 1 điểm, Min 5 điểm.
+                    let pointsToEarn = 20;
+                    if (timeSpent > 5) pointsToEarn -= (timeSpent - 5);
+                    if (pointsToEarn < 5) pointsToEarn = 5;
+
+                    setScore(prev => prev + pointsToEarn);
+                    
+                    const newHP = Math.max(0, monsterHP - 5);
+                    setMonsterHP(newHP);
+                    setMonsterAnim('hit');
+                    
+                    if (pointsToEarn === 20) setFeedbackMsg(`Chính xác! +${pointsToEarn} điểm. Nhanh như chớp! ⚡`);
+                    else setFeedbackMsg(`Chính xác! +${pointsToEarn} điểm. (Mất ${timeSpent}s suy nghĩ) 🤔`);
+
+                } else {
+                    // Sai bị quái hồi máu, 0 điểm
+                    setMonsterHP(prev => Math.min(100, prev + 10));
+                    setMonsterAnim('heal');
+                    setFeedbackMsg(`Sai rồi! Quái vật vừa hút năng lượng và hồi máu! 👿`);
+                }
+
+                setGameState('showing_result');
+
+                // Tắt hiệu ứng giật sau 1s
+                setTimeout(() => setMonsterAnim(''), 1000);
+            };
+
+            const handleNextQuestion = () => {
+                if (monsterHP <= 0) {
+                    // Win ngay lập tức nếu quái vật hết máu
+                    setGameState('finished');
+                } else if (currentQIndex < quizQuestions.length - 1) {
+                    setCurrentQIndex(prev => prev + 1);
+                    setSelectedOption(null);
+                    setQuestionStartTime(Date.now());
+                    setGameState('playing');
+                } else {
+                    // Hết câu hỏi
+                    setGameState('finished');
+                }
+            };
+
+            const formatTime = (secs) => {
+                const m = Math.floor(secs / 60);
+                const s = secs % 60;
+                return `${m}:${s < 10 ? '0' : ''}${s}`;
+            };
+
+            // Avatar & Size quái vật theo HP
+            const getMonsterEmoji = () => {
+                if (monsterHP > 80) return "🐉"; // Rồng mạnh
+                if (monsterHP > 40) return "👺"; // Yêu tinh
+                if (monsterHP > 0) return "🦇";  // Dơi
+                return "💀"; // Chết
+            };
+
+            const getMonsterScale = () => {
+                if (monsterHP === 0) return 'scale(0.5) opacity-40 rotate-180 transition-all duration-1000';
+                return `scale(${0.8 + (monsterHP / 100) * 0.7}) transition-all duration-500`;
+            };
+
+            return (
+                <div className="w-full max-w-5xl mx-auto">
+                    {/* --- MÀN HÌNH CHỜ (IDLE) --- */}
+                    {gameState === 'idle' && (
+                        <div className="text-center py-12 space-y-8 max-w-3xl mx-auto animate-fade-in">
+                            <div className="text-8xl md:text-9xl monster-bounce drop-shadow-[0_0_30px_rgba(239,68,68,0.5)]">🐉</div>
+                            <h1 className="text-5xl md:text-6xl font-black text-transparent bg-clip-text bg-gradient-to-r from-red-500 to-yellow-500 uppercase tracking-widest drop-shadow-lg">
+                                Trận Chiến Cuối Cùng
+                            </h1>
+                            <div className="bg-gray-800/80 backdrop-blur-sm p-6 md:p-8 rounded-2xl border border-gray-700 text-left space-y-4 text-lg md:text-xl shadow-2xl">
+                                <p className="font-bold text-red-400">🔥 Quái vật Xác Suất đang đe dọa vũ trụ! Hãy dùng kiến thức của em để tiêu diệt nó.</p>
+                                <ul className="list-disc pl-6 text-gray-300 space-y-2">
+                                    <li>Mỗi câu trả lời <strong className="text-green-400">ĐÚNG</strong>: Quái vật mất <span className="text-white font-bold">-5 HP</span>.</li>
+                                    <li>Trả lời <strong className="text-red-400">SAI</strong>: Quái vật hút năng lượng và hồi <span className="text-white font-bold">+10 HP</span>!</li>
+                                    <li><strong className="text-yellow-400">Tốc độ là kỹ năng</strong>: Em có 10 phút. Trả lời càng nhanh dưới 5s, điểm nhận được càng cao (Tối đa 20 điểm/câu).</li>
+                                    <li>Trận chiến kết thúc khi em đánh gục Quái vật (0 HP) hoặc vượt qua 20 câu hỏi.</li>
+                                </ul>
+                            </div>
+                            <button onClick={startQuiz} className="mt-8 bg-gradient-to-r from-red-600 to-red-800 hover:from-red-500 hover:to-red-700 text-white font-black text-2xl md:text-3xl py-5 px-16 rounded-full shadow-[0_0_30px_rgba(220,38,38,0.8)] transition-all transform hover:scale-110 border-2 border-red-400">
+                                VÀO TRẬN ⚔️
+                            </button>
+                        </div>
+                    )}
+
+                    {/* --- MÀN HÌNH CHƠI (PLAYING & RESULT) --- */}
+                    {(gameState === 'playing' || gameState === 'showing_result') && (
+                        <div className="max-w-4xl mx-auto flex flex-col min-h-[85vh]">
+                            
+                            {/* HUD Bar */}
+                            <div className="flex justify-between items-center bg-gray-800/90 backdrop-blur p-4 rounded-2xl border-b-4 border-gray-700 mb-6 shadow-2xl">
+                                <div className="flex flex-col">
+                                    <span className="text-gray-400 text-xs md:text-sm font-bold uppercase tracking-wider">Điểm số</span>
+                                    <span className="text-2xl md:text-4xl font-black text-yellow-400 drop-shadow-md">{score}</span>
+                                </div>
+                                <div className={`flex flex-col items-center px-6 py-2 rounded-xl border border-gray-700 ${timeLeft < 60 ? 'bg-red-900/80 animate-pulse border-red-500' : 'bg-gray-900'}`}>
+                                    <span className="text-gray-400 text-xs font-bold uppercase mb-1 tracking-wider">Thời gian</span>
+                                    <span className={`text-xl md:text-3xl font-mono font-bold drop-shadow-md ${timeLeft < 60 ? 'text-red-300' : 'text-white'}`}>
+                                        ⏱ {formatTime(timeLeft)}
+                                    </span>
+                                </div>
+                                <div className="flex flex-col text-right">
+                                    <span className="text-gray-400 text-xs md:text-sm font-bold uppercase tracking-wider">Câu hỏi</span>
+                                    <span className="text-2xl md:text-4xl font-black text-blue-400 drop-shadow-md">{currentQIndex + 1}<span className="text-lg text-gray-500">/20</span></span>
+                                </div>
+                            </div>
+
+                            {/* Monster Arena */}
+                            <div className="flex flex-col items-center justify-center py-4 mb-6 relative">
+                                {/* HP Bar */}
+                                <div className="w-full max-w-lg bg-gray-900 rounded-full h-8 mb-6 border-4 border-gray-700 relative overflow-hidden shadow-[0_0_20px_rgba(255,0,0,0.4)]">
+                                    <div className="bg-gradient-to-r from-red-800 via-red-600 to-red-400 h-full transition-all duration-500 ease-out flex items-center justify-end px-3" style={{ width: `${monsterHP}%` }}>
+                                        <span className="text-white text-sm font-black drop-shadow-md">{monsterHP} HP</span>
+                                    </div>
+                                </div>
+                                
+                                {/* Monster Sprite */}
+                                <div className={`text-8xl md:text-[150px] filter drop-shadow-[0_20px_30px_rgba(0,0,0,0.8)] ${monsterAnim === 'hit' ? 'monster-hit' : monsterAnim === 'heal' ? 'monster-heal' : 'monster-bounce'}`}>
+                                    <div className={getMonsterScale()}>{getMonsterEmoji()}</div>
+                                </div>
+
+                                {/* Floating Damage/Heal Text */}
+                                {gameState === 'showing_result' && selectedOption === quizQuestions[currentQIndex].correct && (
+                                    <div className="absolute top-1/2 right-1/4 md:right-1/3 text-red-500 font-black text-5xl md:text-6xl animate-bounce drop-shadow-[0_0_10px_rgba(255,0,0,1)]">-5 HP</div>
+                                )}
+                                {gameState === 'showing_result' && selectedOption !== quizQuestions[currentQIndex].correct && (
+                                    <div className="absolute top-1/2 right-1/4 md:right-1/3 text-green-400 font-black text-5xl md:text-6xl animate-bounce drop-shadow-[0_0_10px_rgba(0,255,0,1)]">+10 HP</div>
+                                )}
+                            </div>
+
+                            {/* Quiz Panel */}
+                            <div className="bg-gray-800 border-t-4 border-gray-600 p-6 md:p-8 rounded-3xl shadow-[0_-10px_40px_rgba(0,0,0,0.5)] flex-grow flex flex-col justify-between z-10">
+                                <div>
+                                    <h3 className="text-xl md:text-2xl font-bold text-white mb-6 leading-relaxed">
+                                        {quizQuestions[currentQIndex].question}
+                                    </h3>
+                                    
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        {quizQuestions[currentQIndex].options.map((opt, idx) => {
+                                            const isSelected = selectedOption === idx;
+                                            const isCorrect = quizQuestions[currentQIndex].correct === idx;
+                                            
+                                            let btnClass = "text-left p-4 md:p-5 rounded-2xl border-2 font-medium text-lg md:text-xl transition-all duration-200 ";
+                                            
+                                            if (gameState === 'playing') {
+                                                btnClass += "border-gray-600 bg-gray-700 hover:bg-gray-600 hover:border-gray-400 cursor-pointer hover:shadow-lg transform hover:-translate-y-1";
+                                            } else {
+                                                if (isCorrect) {
+                                                    btnClass += "border-green-500 bg-green-900/80 text-green-100 shadow-[0_0_20px_rgba(34,197,94,0.4)] transform scale-[1.02]";
+                                                } else if (isSelected && !isCorrect) {
+                                                    btnClass += "border-red-600 bg-red-900/60 text-red-300 line-through opacity-80";
+                                                } else {
+                                                    btnClass += "border-gray-700 bg-gray-800 opacity-40 cursor-not-allowed";
+                                                }
+                                            }
+
+                                            return (
+                                                <button key={idx} disabled={gameState !== 'playing'} onClick={() => handleAnswerSelect(idx)} className={btnClass}>
+                                                    {opt}
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+
+                                {/* Giải thích & Next Button */}
+                                {gameState === 'showing_result' && (
+                                    <div className="mt-8 animate-fade-in">
+                                        <div className={`p-5 rounded-2xl mb-6 border-2 ${selectedOption === quizQuestions[currentQIndex].correct ? 'bg-green-900/30 border-green-500/50' : 'bg-red-900/30 border-red-500/50'}`}>
+                                            <p className={`font-black text-xl mb-2 flex items-center gap-2 ${selectedOption === quizQuestions[currentQIndex].correct ? 'text-green-400' : 'text-red-400'}`}>
+                                                {selectedOption === quizQuestions[currentQIndex].correct ? "✅" : "❌"} {feedbackMsg}
+                                            </p>
+                                            <p className="text-gray-300 text-lg leading-relaxed">💡 <strong>Giải thích:</strong> {quizQuestions[currentQIndex].explanation}</p>
+                                        </div>
+                                        <button 
+                                            onClick={handleNextQuestion} 
+                                            className={`w-full font-black text-xl md:text-2xl py-5 rounded-2xl shadow-xl transition-all transform hover:scale-[1.02] uppercase tracking-widest ${monsterHP <= 0 ? 'bg-yellow-500 hover:bg-yellow-400 text-gray-900 border-2 border-yellow-300 animate-pulse' : 'bg-blue-600 hover:bg-blue-500 text-white border-b-4 border-blue-800'}`}
+                                        >
+                                            {monsterHP <= 0 ? 'Xem Cúp Chiến Thắng 🏆' : (currentQIndex < quizQuestions.length - 1 ? 'Tiếp Tục Đánh ➡️' : 'Xem Kết Quả Cuộc Chiến 🏁')}
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    )}
+
+                    {/* --- MÀN HÌNH KẾT THÚC (FINISHED) --- */}
+                    {gameState === 'finished' && (
+                        <div className="text-center py-12 space-y-8 max-w-2xl mx-auto animate-fade-in bg-gray-800/80 backdrop-blur-md p-8 rounded-3xl border border-gray-700 shadow-[0_0_50px_rgba(0,0,0,0.8)]">
+                            {monsterHP <= 0 ? (
+                                // THẮNG HOÀN TOÀN
+                                <div>
+                                    <div className="text-8xl md:text-[120px] mb-6 animate-bounce drop-shadow-[0_0_40px_rgba(250,204,21,1)]">🏆</div>
+                                    <h2 className="text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 to-yellow-600 uppercase mb-4 tracking-widest">
+                                        Chiến thắng rực rỡ!
+                                    </h2>
+                                    <p className="text-xl md:text-2xl text-gray-300 leading-relaxed">Em đã đánh sập toàn bộ <span className="text-red-500 font-bold">100 HP</span> của Quái vật Toán Học và bảo vệ thành công Trái Đất!</p>
+                                </div>
+                            ) : timeLeft <= 0 ? (
+                                // HẾT GIỜ
+                                <div>
+                                    <div className="text-8xl md:text-[100px] mb-6 drop-shadow-[0_0_20px_rgba(249,115,22,0.8)]">⌛</div>
+                                    <h2 className="text-5xl font-black text-orange-500 uppercase mb-4">Hết Thời Gian!</h2>
+                                    <p className="text-xl md:text-2xl text-gray-300">Trận chiến kết thúc nhưng Quái vật vẫn còn sống sót với <span className="text-red-500 font-black">{monsterHP} HP</span>.</p>
+                                </div>
+                            ) : (
+                                // HẾT CÂU HỎI MÀ QUÁI VẪN SỐNG
+                                <div>
+                                    <div className="text-8xl md:text-[100px] mb-6 drop-shadow-[0_0_20px_rgba(156,163,175,0.8)]">🛡️</div>
+                                    <h2 className="text-4xl md:text-5xl font-black text-gray-400 uppercase mb-4">Phòng thủ thành công</h2>
+                                    <p className="text-xl md:text-2xl text-gray-300">Em đã hết đạn (câu hỏi). Quái vật phải rút lui nhưng nó vẫn còn <span className="text-red-500 font-black">{monsterHP} HP</span>. Lần sau hãy bắn chính xác hơn nhé!</p>
+                                </div>
+                            )}
+
+                            <div className="bg-gray-900 p-8 rounded-2xl border border-gray-600 inline-block shadow-inner mt-8">
+                                <p className="text-gray-400 font-bold uppercase text-lg mb-2 tracking-widest">Tổng điểm của dũng sĩ</p>
+                                <p className="text-[80px] md:text-[100px] leading-none font-black text-white drop-shadow-[0_0_15px_rgba(255,255,255,0.5)]">{score}</p>
+                            </div>
+
+                            <div className="pt-10">
+                                <button onClick={startQuiz} className="bg-gradient-to-r from-gray-700 to-gray-600 hover:from-gray-600 hover:to-gray-500 text-white font-black text-xl md:text-2xl py-5 px-12 rounded-full shadow-[0_0_20px_rgba(0,0,0,0.5)] transition-transform transform hover:scale-110 border-2 border-gray-400">
+                                    🔄 CHƠI LẠI TỪ ĐẦU
+                                </button>
+                            </div>
+                        </div>
+                    )}
+
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
